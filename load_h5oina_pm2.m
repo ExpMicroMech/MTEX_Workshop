@@ -617,24 +617,33 @@ if length(EBSD_index) > 1
     disp('more than 1 EBSD dataset in the file, output will be a cell')
 end
 for k = 1 :length(EBSD_index) % TODO: find a good way to write out multiple datasets
+
     %EBSD dataset
-    EBSD_data = all.Groups(EBSD_index{k}(1)).Groups(EBSD_index{k}(2)).Groups(1);
+    currentStr = all.Groups(EBSD_index{k}(1)).Groups(EBSD_index{k}(2));
+    [str_num1] = findStrNoForText(currentStr,'Data');
+    EBSD_data = currentStr.Groups(str_num1);
 
     %EBSD header
-    EBSD_header = all.Groups(EBSD_index{k}(1)).Groups(EBSD_index{k}(2)).Groups(2);
+    currentStr = all.Groups(EBSD_index{k}(1)).Groups(EBSD_index{k}(2));
+    [str_num1] = findStrNoForText(currentStr,'Header');
+    EBSD_header = currentStr.Groups(str_num1);
 
     %Mapsweeper data (like EBSD)
-    DP_data1 = all.Groups(DP_index{k}(2)).Groups(DP_index{k}(2)).Groups(2);
+    currentStr = all.Groups(DP_index{k}(1)).Groups(DP_index{k}(2));
+    [str_num1] = findStrNoForText(currentStr,'Data');
+    DP_data1 = currentStr.Groups(str_num1);
 
-    %Mapsweeper data (like EBSD Header)
-    DP_data2 = all.Groups(DP_index{k}(2)).Groups(DP_index{k}(2)).Groups(3);
+    %Mapsweeper header (like EBSD Header)
+    currentStr = all.Groups(DP_index{k}(1)).Groups(DP_index{k}(2));
+    [str_num1] = findStrNoForText(currentStr,'Header');
+    DP_data2 = currentStr.Groups(str_num1);
 
-    %Mapsweeper data (cross corr )
-    try
-        DP_data3 = all.Groups(DP_index{k}(2)).Groups(DP_index{k}(2)).Groups(4).Groups(1);
-    catch
-        DP_data3= all.Groups(DP_index{k}(2)).Groups(DP_index{k}(2)).Groups(3).Groups(3);
-    end
+    %Mapsweeper stats (cross corr )
+    currentStr = all.Groups(DP_index{k}(1)).Groups(DP_index{k}(2));
+    [str_num1] = findStrNoForText(currentStr,'Pattern Matching');
+    currentStr = currentStr.Groups(str_num1);
+    [str_num1] = findStrNoForText(currentStr,'Data');
+    DP_data3 = currentStr.Groups(str_num1);
 
     if ~isempty(EDS_index) & EDS_index{k}(1) == EBSD_index{k}(1)
 
@@ -728,7 +737,11 @@ for k = 1 :length(EBSD_index) % TODO: find a good way to write out multiple data
     end
 
     EBSDphases = struct;
-    phases = all.Groups(EBSD_index{k}(1)).Groups(EBSD_index{k}(2)).Groups(2).Groups(1);
+    currentStr = all.Groups(EBSD_index{k}(1)).Groups(EBSD_index{k}(2));
+    [str_num1] = findStrNoForText(currentStr,'Header');
+    currentStr = currentStr.Groups(str_num1);
+    [str_num1] = findStrNoForText(currentStr,'Phases');
+    phases = currentStr.Groups(str_num1);
 
     %   ----------------
 
@@ -747,10 +760,10 @@ for k = 1 :length(EBSD_index) % TODO: find a good way to write out multiple data
         % rounding errors instead of using the 'force' option
 
         langle = double(EBSDphases.(pN).Lattice_Angles');
-        if pN=='phase_1'
-            EBSDphases.(pN).Space_Group=192;
-        else
-        end
+        % if pN=='phase_1'
+        %     EBSDphases.(pN).Space_Group=192;
+        % else
+        % end
         csm = crystalSymmetry('SpaceId',EBSDphases.(pN).Space_Group);
         if strcmp(csm.lattice,'trigonal') | strcmp(csm.lattice,'hexagonal')
             langle(isnull(langle-2/3*pi,1e-7))=2/3*pi;
@@ -765,7 +778,14 @@ for k = 1 :length(EBSD_index) % TODO: find a good way to write out multiple data
     end
     %%
     DPphases = struct;
-    phases1 = all.Groups(DP_index{k}(1)).Groups(DP_index{k}(2)).Groups(3).Groups(1);
+
+    % phases
+    currentStr = all.Groups(DP_index{k}(1)).Groups(DP_index{k}(1));
+    [str_num1] = findStrNoForText(currentStr,'Header');
+    currentStr = currentStr.Groups(str_num1);
+    [str_num1] = findStrNoForText(currentStr,'Phases');
+    phases1 = currentStr.Groups(str_num1);
+
 
     CS{1}='notIndexed';
     for phaseN = 1:length(phases1.Groups)
@@ -782,10 +802,10 @@ for k = 1 :length(EBSD_index) % TODO: find a good way to write out multiple data
         % rounding errors instead of using the 'force' option
 
         langle = double(DPphases.(pN).Lattice_Angles');
-        if pN=='phase_1'
-            DPphases.(pN).Space_Group=192;
-        else
-        end
+        % if pN=='phase_1'
+        %     DPphases.(pN).Space_Group=192;
+        % else
+        % end
         csm = crystalSymmetry('SpaceId',DPphases.(pN).Space_Group);
         if strcmp(csm.lattice,'trigonal') | strcmp(csm.lattice,'hexagonal')
             langle(isnull(langle-2/3*pi,1e-7))=2/3*pi;
@@ -911,11 +931,32 @@ for k = 1 :length(EBSD_index) % TODO: find a good way to write out multiple data
 end
 
 % sort extra parts
-ebsdDP.prop.CrossCorr=DPdata3.Cross_Correlation_Coefficient;
+ebsdDP.prop.Cross_Correlation_Coefficient=DPdata3.Cross_Correlation_Coefficient;
 ebsdDP.prop.Band_Contrast=ebsdOrig.prop.Band_Contrast;
 ebsdDP.prop.Band_Slope=ebsdOrig.prop.Band_Slope;
 ebsdDP.prop.Pattern_Quality=ebsdOrig.prop.Pattern_Quality;
 ebsdDP.prop.X=ebsdOrig.prop.X;
 ebsdDP.prop.Y=ebsdOrig.prop.Y;
 
+
+function [str_num_out] = findStrNoForText(currentStr,textFind)
+% findStrNoForText - finds the string number for the specific text
+
+    currentStrGrps=currentStr.Groups;
+    num_groups=(size(currentStrGrps,1));
+    for n=1:num_groups
+        %go through each group and test if it contains 'EBSD'
+        group_text=currentStrGrps(n).Name;
+        if ~isempty(group_text)
+            % str_num=strfind(group_text,textFind);
+            str_num=regexp(group_text,['\<',textFind,'\>(?=[^/]*$)']);
+            if ~isempty(str_num)
+                %group_text
+                str_num_out=n;
+            end
+        end
+    end
+
 end
+end
+
