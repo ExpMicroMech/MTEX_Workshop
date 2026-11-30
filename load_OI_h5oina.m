@@ -536,7 +536,7 @@ for k = 1 :length(EBSD_index) % TODO: find a good way to write out multiple data
         end
     end
 
-    if strcmpi(getMTEXpref('version') ,'mtex-7.2.0')
+    if contains(getMTEXpref('version') ,'mtex-7')
         ebsdtemp = EBSD([opt.x,opt.y],rot,phase,CS,opt,'unitCell',calcUnitCell([opt.x,opt.y]));
     else
         ebsdtemp = EBSD(rot,phase,CS,opt,'unitCell',calcUnitCell([opt.x,opt.y]));

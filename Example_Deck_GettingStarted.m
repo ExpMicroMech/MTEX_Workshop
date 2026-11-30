@@ -272,6 +272,21 @@ plotPDF(ebsd(mineral_name).orientations,colors_X,Miller_Set)
 % Plot the IPF orientation descriptions as a scatter, 
 % overlaid with the with the X,Y, and Z color keys (so we can explore the IPF coloring properly)
 % This is good to compare against the IPF-X,Y,Z spatial maps
+%
+% As an exercise - look at where the scatter plots (black clusters of
+% points) on the IPF keys discretly cluster into three regions that change
+% between IPF-X, IPF-Y, and IPF-Z representations
+%
+% You can see that the scatter that clusters around the cyan direction in
+% IPF-X corresponds to the the bottom right grain in the IPF-X
+% microstructure map
+% 
+% Looking at the IPF-Y, this same region has a ~blue/grey coloring
+% You can see this cluster of points in the IPF-Y color key, also in the
+% IPF-Y region (the right hand most cluster, slightly away from the central
+% white/pale lilac left hand lower grain)
+%
+
 
 ipfKey_x = ipfTSLKey(ebsd(mineral_name)); %use the TSL key
 ipfKey_x.ipfDirection=xvector;
@@ -309,6 +324,14 @@ f1=figure;
 nextAxis; plot(ebsd(mineral_name),colors_X,'micronbar','off'); title('IPF-X')
 nextAxis; plot(ebsd(mineral_name),colors_Y,'micronbar','off'); title('IPF-Y')
 nextAxis; plot(ebsd(mineral_name),colors_Z,'micronbar','off'); title('IPF-Z');
+
+% Side note:
+% If you want to conduct a 'stretch exercise' you can change the colorkey to
+% ipfHSVKey (instead ipfTSLKey) and you will see that the colors of each of
+% the grains will vary, especially near the centre of the colorkey
+%
+% This is why we need a colorkey for each IPF plot, as the colorkeys change
+% between vendors etc.
 
 %% Microstructure Mapping - Grain and Twin Boundaries
 %
