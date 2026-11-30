@@ -183,6 +183,7 @@ for k = 1 :length(EBSD_index) % TODO: find a good way to write out multiple data
             content = reshape(content,1,[]);
         end
         EBSDheader.(sane_name) = content;
+        
     end
 
 
@@ -303,6 +304,7 @@ for k = 1 :length(EBSD_index) % TODO: find a good way to write out multiple data
     try
         opt.x=opt.Beam_Position_X;
         opt.y=opt.Beam_Position_Y;
+        opt.z=0*opt.Beam_Position_Y;
     catch
         error('Beam Positions Not Loaded - was this a pattern match file?')
     end
@@ -534,9 +536,12 @@ for k = 1 :length(EBSD_index) % TODO: find a good way to write out multiple data
         end
     end
 
-    ebsdtemp = EBSD(rot,phase,CS,opt,'unitCell',calcUnitCell([opt.x,opt.y]));
-    ebsdtemp.opt.Header = EBSDheader;
-
+    if strcmpi(getMTEXpref('version') ,'mtex-7.2.0')
+        ebsdtemp = EBSD([opt.x,opt.y],rot,phase,CS,opt,'unitCell',calcUnitCell([opt.x,opt.y]));
+    else
+        ebsdtemp = EBSD(rot,phase,CS,opt,'unitCell',calcUnitCell([opt.x,opt.y]));
+    end
+        ebsdtemp.opt.Header = EBSDheader;
     if length(EBSD_index) > 1
         ebsd{k} = ebsdtemp;
     else
