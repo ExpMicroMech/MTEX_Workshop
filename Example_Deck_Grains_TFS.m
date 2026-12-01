@@ -131,6 +131,8 @@ minPix    = 3;                 % discard tiny grains
 [grains, ebsd] = calcGrains(ebsd('indexed'), 'angle', segAngle, 'minPixel', minPix);
 grains = smoothBoundary(grains, 5);
 
+%Plot a microstructural map, pattern quality, and overlay the grain
+%boundaries (boundaries higher than segAngle)
 figure
 % plot(ebsd, 'faceAlpha', 0.3); hold on
 plot(ebsd, ebsd.prop.PatternQuality); hold on;
@@ -159,6 +161,13 @@ grainsIn = grains(~ismember(grains.id, edgeIds)); % interior grains only
 gB = gBall(cs, cs.mineral);
 gB = gB(all(ismember(gB.grainId, grainsIn.id), 2));
 
+% Plot the map with pattern quality & the grain boundary overlay
+%
+% This will include only those grains that are towards the interior of the map
+%
+% This can be useful if you worry about the statistics associated with 
+% "Did I see the whole grain boundary?"
+
 figure
 plot(grainsIn, 'faceAlpha', 0.3); hold on
 plot(ebsd, ebsd.prop.PatternQuality); hold on
@@ -168,8 +177,7 @@ mtexColorbar
 plot(gB, 'lineWidth', 1.5, 'lineColor', 'r'); hold off
 title('IPF with interior grains + gbs')
 
-
-%Plot the IPF-Z plot with the grain boundaries overlaid
+% Plot the IPF-Z plot with the grain boundaries overlaid
 f1=figure;
 f1.Color=[1 1 1];
 grainsIn_art = smoothBoundary(grainsIn, 10);
@@ -264,20 +272,33 @@ Likelihood comparison:
 
 %% Grain Boundary Analysis
 
+%Calculate the grains/grain boundary data - uses a 2 degree threshold angle here
 [grains_more, ebsd] = calcGrains(ebsd('indexed'), 'angle', 2*degree, 'minPixel', minPix);
+%smooth the boundaries
 grains_more = smoothBoundary(grains_more, 5);
 
+%extract the boundary segments
 gB_more=grains_more.boundary;
+%extract the misorientation of these segments
 mori_more = gB_more.misorientation;
 
+%Plot the frequency histogram of the misorientation angle vs degree
 figure
 histogram(mori_more.angle./degree, 0:.5:65, 'Normalization', 'percentage')
 xlim([0 65]);
-xlabel('Misorientation angle (°)'); ylabel('Relative frequency')
+xlabel('Misorientation angle (°)'); ylabel('Relative frequency (%)')
 
-%plot the uncorrelated reference
+%plot the uncorrelated reference - this gives you a reference if none of
+%the boundaries are special / or if you have a propensity of having a
+%higher frequency of some boundaries that would be expected from a random
+%Mackenzie like distribution
+
+% Plot the angle distribution
 figure   
 plotAngleDistribution(calcMisorientation(ebsd(cs.mineral)),'resolution',0.5*degree); hold off
+
+%plot the axis distribution - this can be useful to see if there are
+%special grain boundary lattice rotation axes present
 
 figure
 plotAxisDistribution(mori_more, 'smooth')
@@ -288,6 +309,12 @@ setColorRange([0 30]) %this range has 1 = white
 mtexColorbar
 
 %% Analyze the twins - Sigma3, Sigma9, Sigma27
+%
+% This section will look to see if the grain boundaries belong to a special
+% boundary set, using the coincident site lattice (CSL) information
+%
+% There are other boundary plots that you can explore:
+% https://mtex-toolbox.github.io/BoundaryPlots.html
 
 csl3 = CSL(3, cs);
 csl9 = CSL(9, cs);
