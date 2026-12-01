@@ -1,7 +1,7 @@
 # Results Folder #
 /results/
 /results/*
-
+/Unused/*
 
 # Logs and databases #
 ######################
@@ -27,4 +27,9 @@ Thumbs.db
 #Matlab Files
 *.asv
 *.fig
+
+#Big data files
+/Data/Ni_TFS.hdf5
+/Data/aluminum_texture.hdf5
+/Data/UBCO_Mineral_Example.h5oina
 

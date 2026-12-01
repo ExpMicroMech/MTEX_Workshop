@@ -6,7 +6,7 @@ close all;
 % The code requires MTEX version 5.11.2: https://mtex-toolbox.github.io/download (also works with 5.10.2)
 
 %Toolboxes - folder locations
-mtex_location='C:\Users\ruthb\OneDrive\Documents\MTEX\mtex-5.11.2'; % update this
+mtex_location='C:\Users\benja\OneDrive\Documents\MATLAB\mtex-7.2.0'; % update this
 
 %start mtex if needed
 try EBSD;
@@ -17,13 +17,13 @@ end
 %% h5oina file location
 
 % folder 
-file1_folder='C:\Users\ruthb\DocumentsOnLaptop\GitHub\MTEX_Workshop\Data'; %location where the data is stored
+file1_folder='C:\Users\benja\OneDrive\Documents\GitHub\MTEX_Workshop\Data'; %location where the data is stored
 % file
 file1_name='Mg_Pecs1 Specimen 1 Site 1 Map Data 1'; %should be a h5oina file, do not add in the .h5oina file extension
 
 %extra (workshop)
-file_dset='1'; %data set number of interest in the h5 file
-mb_length = 50; %micro bar length for plots - if you want to override, you can comment this out/clear this variable and the override will not happen
+file_dset='1'; %data set number of interest in the h5 file, if you don't know what this is leave it as '1'
+mb_length = 500; %micro bar length for plots
 
 %% make a results folder if needed
 
@@ -61,8 +61,6 @@ setMTEXpref('FontSize',12)
 figure;
 plot(ebsd,ebsd.prop.Band_Contrast); colormap('gray');
 
-if exist('mb_length','var'); mp = MTEX_mb_fix(mb_length); end %change the micronbar length to make it prettier/easier to read
-
 %% Extract the phase to plot
 
 %select the mineral name
@@ -73,18 +71,35 @@ mineral_name=ebsd.CS.mineral;
 figure;
 plot(ebsd');
 
-%overlay with Band Contrast
-figure;
-plot(ebsd,ebsd.prop.Band_Contrast); colormap('gray');
-hold on;
-plot(ebsd,'FaceAlpha','0.3');
-hold on;
-if exist('mb_length','var'); mp = MTEX_mb_fix(mb_length); end %change the micronbar length to make it prettier/easier to read
+%% Plot again with an overlay that includes the phases colored, and the band contrast
 
-%% IPF-x, y and z
+figure;
+plot(ebsd,ebsd.prop.Band_Contrast,'micronbar','off'); colormap('gray');
+%here the 'micronbar','off' flag turns off the micronbar for this layer,
+%you will have one incldued in the addition of the phase data (two lines later)
+
+hold on;
+plot(ebsd('indexed'),'faceAlpha',0.3);
+
+%now we are going to change the scale bar
+mP = getappdata(gca,'mapPlot');
+
+%with the reference frame
+% sB = scaleBar(mP, 'um','Length',mb_length, 'SBBackgroundColor', 'k', 'SBLineColor', 'w', ...
+%     'SBBackgroundAlpha', 0.6, 'Location', 'sw');
+
+%without the reference frame, comment one of these out
+sB = scaleBar(mP, 'um','Length',mb_length, 'SBBackgroundColor', 'k', 'SBLineColor', 'w', ...
+    'SBBackgroundAlpha', 0.6, 'Location', 'sw','refFrame','off');
+
+%move the phase name to the bottom right
+lgd=legend;
+lgd.Location = 'southeast';
+
+%% Plotting Crystal Orientations - IPF-x, y and z
 % compute the colors
 % ipfKey = ipfHSVKey(ebsd(mineral_name));
-ipfKey = ipfTSLKey(ebsd(mineral_name)); %use the TSL
+ipfKey = ipfTSLKey(ebsd(mineral_name)); %use the TSL key
 
 %plot the key
 f1=figure;
@@ -98,15 +113,13 @@ colors_Y = ipfKey.orientation2color(ebsd(mineral_name).orientations);
 ipfKey.inversePoleFigureDirection = vector3d.Z;
 colors_Z = ipfKey.orientation2color(ebsd(mineral_name).orientations);
 
-%now plot the three IPF colored maps
+%now plot the three IPF coloured maps
 f2=figure;
 plot(ebsd(mineral_name),colors_X,'micronbar','off');
 nextAxis
 plot(ebsd(mineral_name),colors_Y,'micronbar','off');
 nextAxis
 plot(ebsd(mineral_name),colors_Z,'micronbar','on');
-
-if exist('mb_length','var'); mp = MTEX_mb_fix(mb_length); end %change the micronbar length to make it prettier/easier to read
 
 %save the figures;
 drawnow(); %updates the graphics engine to make sure it saves things properly
@@ -178,7 +191,7 @@ legend('data MDF','uniform ODF')
 %% Calculate grains and grain boundaries
 %see https://mtex-toolbox.github.io/GrainReconstruction.html
 
-[grains,ebsd.grainId] = calcGrains(ebsd,'angle',10*degree); 
+[grains,ebsd] = calcGrains(ebsd,'angle',10*degree); 
 % [grains,ebsd.grainId] = calcGrains(ebsd,'angle',10*degree,'boundary','tight');
 
 %care with this threshold value - you can look at the angle distribution for some guidance
