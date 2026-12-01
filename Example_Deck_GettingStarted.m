@@ -374,19 +374,19 @@ hold off
 
 %end of main script
 
-%% Archive the script 
-%
-% copy this script/m file over, for archival purposes
-%
-% Note this will only work when the script is run, 
-% and not when 'run and advance is used'
-
-mf_long=mfilename('fullpath');
-[file_pathm,file_namem,file_extm]=fileparts(mf_long);
-mf_start=[mf_long '.m'];
-mf_end=fullfile(resultsdir,[file_namem '.m']);
-try
-copyfile(mf_start,mf_end)
-catch
-    warning('m file not saved, likely due to spaces in the file name');
-end
+% %% Archive the script 
+% %
+% % copy this script/m file over, for archival purposes
+% %
+% % Note this will only work when the script is run, 
+% % and not when 'run and advance is used'
+% 
+% mf_long=mfilename('fullpath');
+% [file_pathm,file_namem,file_extm]=fileparts(mf_long);
+% mf_start=[mf_long '.m'];
+% mf_end=fullfile(resultsdir,[file_namem '.m']);
+% try
+% copyfile(mf_start,mf_end)
+% catch
+%     warning('m file not saved, likely due to spaces in the file name');
+% end
