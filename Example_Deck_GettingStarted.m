@@ -153,7 +153,7 @@ lgd.Location = 'southeast';
 
 %% Microstructure Plotting - Crystal Orientation Maps (IPF)
 %
-% These maps are provide the EBSD-based orientation data, plotted usign
+% These maps provide the EBSD-based orientation data, plotted using
 % coloring from an 'inverse pole figure' key
 
 % First we compute the colorkey
@@ -258,7 +258,7 @@ drawnow();
 figure
 plotPDF(ebsd(mineral_name).orientations,Miller_Set)
 %you can plot all - but this takes a while..
-%plotPDF(ebsd(mineral_name).orientations,[Miller(1,1,0,ebsd(mineral_name).CS) Miller(0,1,0,ebsd(mineral_name).CS) Miller(0,0,1,ebsd(mineral_name).CS)],'Points','all')
+%plotPDF(ebsd(mineral_name).orientations,Miller_Set,'Points','all')
 
 %% Discrete Orientation Plotting - Pole Figure (2)
 %
@@ -278,7 +278,7 @@ plotPDF(ebsd(mineral_name).orientations,colors_X,Miller_Set)
 % between IPF-X, IPF-Y, and IPF-Z representations
 %
 % You can see that the scatter that clusters around the cyan direction in
-% IPF-X corresponds to the the bottom right grain in the IPF-X
+% IPF-X corresponds to the bottom right grain in the IPF-X
 % microstructure map
 % 
 % Looking at the IPF-Y, this same region has a ~blue/grey coloring

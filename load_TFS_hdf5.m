@@ -17,6 +17,8 @@ function [ebsd_original,dataset_header]=load_TFS_hdf5(file_name,file_folder)
 %
 % Use at your own risk, etc.
 
+warningOn=1;
+
 fset_fileformat='.hdf5';
 
 h5_original=fullfile(file_folder,[file_name fset_fileformat]);
@@ -28,7 +30,7 @@ if exist(h5_original,'file') ~= 2
     end
 end
 
-warningOn=0;
+
 
 % load data - main file (inc. pattern matched if present)
 [ebsd_original,dataset_header,opt]= loadEBSD_tfs_hdf5(h5_original,warningOn);
