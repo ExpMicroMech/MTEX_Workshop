@@ -466,19 +466,33 @@ legend('data MDF','uniform ODF')
 
 %end of script
 
-%% Archive the script 
+%% Launch off ideas
 %
-% copy this script/m file over, for archival purposes
+% You may be interested in the "selecting grains" tutorial which is part of
+% the main MTEX documentation: https://mtex-toolbox.github.io/SelectingGrains.html
 %
-% Note this will only work when the script is run, 
-% and not when 'run and advance is used'
+% You could also increase your analysis of the texture, which can include the
+% advanced tutorial using aluminum. Many of the ideas in that script can be
+% attached to this body of work.
+%
+% Additionally, you might like to look at the evidence associated with
+% deformation, recovery and recrystallization - which is found in the
+% DeformedNi example
 
-mf_long=mfilename('fullpath');
-[file_pathm,file_namem,file_extm]=fileparts(mf_long);
-mf_start=[mf_long '.m'];
-mf_end=fullfile(resultsdir,[file_namem '.m']);
-try
-    copyfile(mf_start,mf_end)
-catch
-    warning('m file not saved, likely due to spaces in the file name');
-end
+
+% %% Archive the script 
+% %
+% % copy this script/m file over, for archival purposes
+% %
+% % Note this will only work when the script is run, 
+% % and not when 'run and advance is used'
+% 
+% mf_long=mfilename('fullpath');
+% [file_pathm,file_namem,file_extm]=fileparts(mf_long);
+% mf_start=[mf_long '.m'];
+% mf_end=fullfile(resultsdir,[file_namem '.m']);
+% try
+%     copyfile(mf_start,mf_end)
+% catch
+%     warning('m file not saved, likely due to spaces in the file name');
+% end
