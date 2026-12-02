@@ -278,6 +278,7 @@ phaseT.PctOfIndexed(strcmp(phaseT.Phase,'notIndexed')) = NaN;
 disp(phaseT)
 
 %% 10. Phase area fractions (bar chart)
+%
 % Goal: plot the phase fractions as bars, coloured to match the phase map,
 % and labelled with the percentage and number of grains. The title gives the
 % map area and the step size.
@@ -317,17 +318,33 @@ text(1:numel(idx), pctVal, labels, ...
 ylim([0 100]); grid on; box on
 title({'Phase fractions', [areaStr ', ' stepStr]})
 
-%% 11. GROD map
+%% 11. Microstructure Map - Grain Rotation Orientation Deviation (GROD)
+%
 % Goal: map the GROD, the grain reference orientation deviation. This is the
 % angle between each point and the average orientation of its own grain.
 % It describes long-range lattice curvature inside a grain, whereas the KAM
 % (section 13) only sees local, point-to-point changes.
+%
+% The GROD is described here: https://mtex-toolbox.github.io/EBSDGROD.html
+%
+% In brief: 
+%
+% The KAM looks at a local gradient within the size of the Kernel. 
+% The GROD looks at the rotation gradients within each grain.
+% 
+% If you change the size of the grains (e.g. change the threshold of what
+% is considered a grain boundary) then this can change how the GROD looks.
 %
 % Things to explore:
 %   - Change grod_max in section 2 to change the colour scale.
 %   - Change mtexColorMap parula to another map, for example mtexColorMap jet.
 %   - GROD depends on the grain definition, so change grain_angle and re-run
 %     from section 5 to see how it responds.
+%
+% You should also consider how the GROD and KAM vary/convey similar and yet
+% different information, depending on the type of material and the
+% microstructure (including local dislocation structures & lattice rotation
+% gradients).
 
 grod       = calcGROD(ebsd, grains);       % rotation from grain mean to each point
 grod_angle = grod.angle ./ degree;         % degrees
@@ -379,11 +396,33 @@ xlabel('GROD (°)'); ylabel('Fraction of points (%)')
 legend('show'); grid on; box on
 title('GROD distribution by phase')
 
-%% 13. KAM map
+%% 13. Kernel Average Misorientation
 % Goal: map the KAM, the kernel average misorientation. This is the average
 % misorientation between each point and its neighbours, and it highlights
 % low-angle boundaries and local strain. Misorientations above the threshold
 % are ignored, so real grain boundaries do not count as strain.
+%
+%
+% More information here: https://mtex-toolbox.github.io/EBSDKAM.html
+%
+% In brief: 
+%
+% The KAM looks at a local gradient within the size of the Kernel. 
+% The GROD looks at the rotation gradients within each grain.
+% 
+% If you change the kernel size of the KAM, 
+% then this will change how smooth the map looks, 
+% and also the magnitude of the KAM values you observe.
+%
+% Note that if you are interested in dislocation density, then this is
+% related to the KAM/step size of your map. Furthermore, you should read
+% the literature on the difference between statistically stored
+% dislocations (SSDs) and geometrically necessary dislocations (GNDs).
+%
+%
+%
+% The KAM algorithm will reject points in the Kernel that are in a neighbor
+% grain.
 %
 % Things to explore:
 %   - Increase kam_order to 2 or 3 to average over a larger neighbourhood.
@@ -392,6 +431,15 @@ title('GROD distribution by phase')
 %   - KAM depends on the step size, so only compare maps with the same step.
 %   - KAM from EBSD has a noise floor of a few tenths of a degree. Compare
 %     regions with each other and not with an absolute value.
+% The GROD is described here: https://mtex-toolbox.github.io/EBSDGROD.html
+%
+% 
+%
+%
+% You should also consider how the GROD and KAM vary/convey similar and yet
+% different information, depending on the type of material and the
+% microstructure (including local dislocation structures & lattice rotation
+% gradients).
 
 ebsdG   = ebsd.gridify;       % KAM needs a regular grid
 kam     = ebsdG.KAM('threshold', kam_threshold*degree, 'order', kam_order);
@@ -475,6 +523,19 @@ end
 % Goal: plot the area-weighted ODF of each phase as pole figures. The colour
 % shows intensity in multiples of a uniform distribution (mrd), so 1 means
 % random.
+%
+% On MRD: If you have a uniform distribution, then the probability of
+% finding a grain with a specific orientation has a MRD of 1.
+% If you have an increase in the proportion of grains with that
+% orientation, then the MRD > 1. Similarly, if you have a reduced
+% likelihood of finding that grain orientation, the the MRD will be < 1.
+% 
+% Note the size of the peaks and troughs in the construction of the
+% orientation distribution function (ODF) will depend on the number of
+% grains and how representative you have sampled the texture, as well as the
+% half width used to create the continuous (spherical harmonic series) 
+% representation of the ODF from discrete measurements of crystal orientation 
+% (i.e. EBSD measurement points).
 %
 % Things to explore:
 %   - The planes in the Miller(...) list are placeholders. Choose planes that

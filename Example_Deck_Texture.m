@@ -105,7 +105,7 @@ plot(ebsd,ebsd.phase); %here it will give you a warning in the command window, y
 
 %% Microstructure Plotting - Crystal Orientation Maps (IPF)
 %
-% These maps are provide the EBSD-based orientation data, plotted usign
+% These maps are provide the EBSD-based orientation data, plotted using
 % coloring from an 'inverse pole figure' key
 
 % choose IPF direction to plot (z is default if not defined)
@@ -125,7 +125,7 @@ plot(ebsd,ipfKey.orientation2color(ebsd.orientations),'micronbar','on');
 % ipfKey.inversePoleFigureDirection = vector3d.Y; colors_Y = ipfKey.orientation2color(ebsd(mineral_name).orientations);
 % ipfKey.inversePoleFigureDirection = vector3d.Z; colors_Z = ipfKey.orientation2color(ebsd(mineral_name).orientations);
 % 
-% %now plot the three IPF coloured maps
+% %now plot the three IPF colored maps
 % f1=figure;
 % 
 % plot(ipfKey)
@@ -137,8 +137,6 @@ plot(ebsd,ipfKey.orientation2color(ebsd.orientations),'micronbar','on');
 % mP = getappdata(gca,'mapPlot');
 % sB = scaleBar(mP, 'um','Length',mb_length, 'SBBackgroundColor', 'k', 'SBLineColor', 'w', ...
 %     'SBBackgroundAlpha', 0.6, 'Location', 'sw','refFrame','on');
-
-
 
 %% Look at the quality of the data
 
@@ -222,6 +220,8 @@ title('Difference')
 %% Calc the ODFs and plot
 odf_halfwidth=5; %in degrees
 
+%Create a list of the miller indices for the common three planes for cubic
+%pole figure plots
 h001 = Miller(0,0,1,cs,'hkl'); % {100}
 h011 = Miller(0,1,1,cs,'hkl'); % {110}
 h111 = Miller(1,1,1,cs,'hkl'); % {111}
@@ -256,15 +256,31 @@ textureEntropy=entropy(odf_original);
 fprintf('ODF Half Width:   %2.1f \nTexture Index:    %.2f \nTexture Entropy: %.2f \n', [odf_halfwidth textureIndex textureEntropy])
 %For more about these characteristics - https://mtex-toolbox.github.io/ODFCharacteristics.html
 
-%% Rotate the texture to make the system work with typical literature
-% to help us follow this rotation, we will do it in two steps
+%% Rotate the Texture
 %
+% Al deformation literature has a typical expectation for a pole figure
+% 
+% To showcase how we do this, and the fact that matrix rotation depends on
+% the order of operations, we will do this in two steps and check our
+% working along the way
+%
+% After we have broken it into two steps, we can show how to do this is one
+% step
+%
+% Then finally, we will also do this via the EBSD (and not via the ODF)
+% data, in case you want to do some texture labelling etc.
+
+%% Texture rotation - STEP 1
+% 
 % Starting:
 % X//RD, Y//ND, Z//TD
 %
 % STEP 1:
 % Rotate about RD // X, 
 % so that ND points out of the page, and TD will now point downwards
+%
+% Our result should have:
+% X/RD, Z//ND, -Y//RD 
 
 rotX90 = rotation.byAxisAngle(xvector, 90*degree);
 
@@ -273,6 +289,8 @@ r_x0=xvector; r_x1=rotX90 * r_x0;
 r_y0=yvector; r_y1=rotX90 * r_y0;
 r_z0=zvector; r_z1=rotX90 * r_z0;
 
+fprintf('\n');
+disp('Check the axis rotation (original --> R1)')
 fprintf('\n');
 disp('Rotation check: Xr = X, Yr = Z, and Zr = -Y');
 fprintf('X_orig = [%.2f %.2f %.2f]  -->  X_rotated = [%.2f %.2f %.2f]\n', ...
@@ -301,7 +319,21 @@ plotPDF(odf_rot, [h001,h011,h111], 'contour', -1:0.5:3, 'lineColor', 'black', ..
 hold off
 title('ODF Rotated about X, 90 degrees Data')
 
-% Next Rotation, about Z
+%% STEP 2 - Next Rotation, about Z
+
+% Starting:
+% X//RD, Y//ND, Z//TD
+%
+% STEP 1, via a rotation about X results in:
+% X/RD, Z//ND, -Y//RD 
+%
+% STEP 2, using the result from step 1
+% rotate this update set of axes about Z
+% this results in:
+%
+% Z// ND (out of page), Y//RD (upwards), X//TD (left to right) 
+
+
 rotZ90 = rotation.byAxisAngle(zvector, 90*degree);
 
 % Check: where do the axes go?
@@ -309,6 +341,8 @@ r_x2=rotZ90 * r_x1;
 r_y2=rotZ90 * r_y1;
 r_z2=rotZ90 * r_z1;
 
+fprintf('\n');
+disp('Check the axis rotation (R1 --> R2)')
 fprintf('\n');
 disp('Rotation check: Xr2 = X, Yr2 = Z, and Zr2 = -Y');
 fprintf('X_rotated = [%.2f %.2f %.2f]  -->  X_rotated2 = [%.2f %.2f %.2f]\n', ...
@@ -318,8 +352,11 @@ fprintf('Y_rotated = [%.2f %.2f %.2f]  -->  Y_rotated2 = [%.2f %.2f %.2f]\n', ..
 fprintf('Z_rotated = [%.2f %.2f %.2f]  -->  Z_rotated2 = [%.2f %.2f %.2f]\n', ...
     r_z1.x, r_z1.y, r_z1.z, r_z2.x, r_z2.y, r_z2.z);
 
-% Original: X//RD, Y//ND, Z//TD
-% Final: X//TD, Z//ND, Y//RD
+%help the reader out
+fprintf('\n');
+
+disp('Original: X//RD, Y//ND, Z//TD')
+disp('Final: X//TD, Z//ND, Y//RD')
 
 fprintf('\n');
 disp('Rotation check: X  = RD , Y  = ND, and Z  = TD');
@@ -349,6 +386,8 @@ plotPDF(odf_rot2, [h001,h011,h111], 'contour', -1:0.5:3, 'lineColor', 'black', .
 hold off
 title('ODF Rotated about X-90, and then Z-90')
 
+%% STEP 1 and 2 combined - for ODF
+
 %Put these two rotations together (faster for your code, and includes a visual check)
 pf_labels = @(varargin) text([vector3d.X, vector3d.Y vector3d.Z], {'TD', 'RD', 'ND'}, ...
     'BackgroundColor', 'w', 'tag', 'axesLabels', varargin{:});
@@ -368,6 +407,8 @@ plotPDF(odf_rotated, [h001,h011,h111], 'contour', -1:0.5:3, 'lineColor', 'black'
     'lineWidth', 2, 'ShowText', 'on')
 hold off
 title('ODF Rotated')
+
+%% STEP 1 and 2 combined - for EBSD
 
 % % Rotation of ODF Directly - one step
 % % You can also do this via the EBSD container first
