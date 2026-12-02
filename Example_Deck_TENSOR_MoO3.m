@@ -129,6 +129,9 @@ crystal_mineral=crystal_sym.mineral;
 ebsd_filled=ebsd;
 
 figure;
+
+% Plot the IPF-colored microstructure maps, with the indexed area included
+
 % colorKey = ipfHKLKey(crystal_sym);
 colorKey = ipfTSLKey(crystal_sym);
 colorKey.inversePoleFigureDirection = xvector;
@@ -152,7 +155,7 @@ title('IPF-Z');
 %remove the single pixel grains
 grains=grains(grains.numPixel>1);
 
-%plot the X, Y and Z IPF plots 
+%plot the X, Y and Z IPF scatter plots 
 % (you can validate this against 3rd party software
 nextAxis
 nextAxis
@@ -194,9 +197,12 @@ gcent=grains(1).centroid;
 
 scaling=0.5;
 
+
+colorKey.inversePoleFigureDirection = zvector;
+
 figure;
 plot(ebsd_filled(crystal_mineral),colorKey.orientation2color(ebsd_filled(crystal_mineral).orientations))
-title('IPF-X');
+title('IPF-Z');
 
 plot(ebsd_filled(crystal_mineral),ebsd_filled(crystal_mineral).prop.bc,'micronbar','on');
 colormap('gray');

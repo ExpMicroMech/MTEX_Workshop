@@ -353,8 +353,10 @@ fprintf('Z_rotated = [%.2f %.2f %.2f]  -->  Z_rotated2 = [%.2f %.2f %.2f]\n', ..
     r_z1.x, r_z1.y, r_z1.z, r_z2.x, r_z2.y, r_z2.z);
 
 %help the reader out
-fprintf('\n');
 
+fprintf('\n');
+disp('Check the axis rotation (Original --> Final, R2)')
+fprintf('\n');
 disp('Original: X//RD, Y//ND, Z//TD')
 disp('Final: X//TD, Z//ND, Y//RD')
 
@@ -410,13 +412,19 @@ title('ODF Rotated')
 
 %% STEP 1 and 2 combined - for EBSD
 
-% % Rotation of ODF Directly - one step
-% % You can also do this via the EBSD container first
-% odf_rotated = rotate(odf_original, ...
-%     rotation.byAxisAngle(zvector, 90*degree)*rotation.byAxisAngle(xvector, 90*degree));
+% Rotation of EBSD data, then calculation of the ODF
+% 
+% We are going to rotate the orientation for every pixel in the EBSD map
+% We will leave their spatial locations the same
+% 
+% This enables use to extract texture components, using a misorientation
+% threshold for the expected crystal orientations for specific
+% microstructural events/processes
+% 
+% We can use this rotated EBSD (orientation data only) to construct the ODF
+% again, if we need, and this means we do not have to do the rotations
+% separately
 
-% %Rotation of EBSD data, then calculation of the ODF 
-% this is useful for the texture fiber analysis
 ebsd_rotated = rotate(ebsd_filtered, ...
     rotation.byAxisAngle(zvector, 90*degree)*rotation.byAxisAngle(xvector, 90*degree), ...
     'KeepXY'); %we are going to keep the spatial frame of the data, but just rotate the orientations
@@ -425,7 +433,7 @@ odf_rotated_e=calcDensity(ebsd_rotated('indexed').orientations,'halfwidth',odf_h
 
 % %plot this texture
 % figure;
-% plotPDF(odf_rotated,[h001,h011,h111],'projection','eangle');
+% plotPDF(odf_rotated_e,[h001,h011,h111],'projection','eangle');
 % mtexColorMap blue2red
 % mtexColorbar('title','mrd')
 % setColorRange([-1 3]) %this range has 1 = white
@@ -434,6 +442,30 @@ odf_rotated_e=calcDensity(ebsd_rotated('indexed').orientations,'halfwidth',odf_h
 %     'lineWidth', 2, 'ShowText', 'on')
 % hold off
 % title('ODF from Rotated EBSD Orientation Data')
+
+% %%
+% % This code does the full IPF set, which is what should be usually done
+% % ipfKey = ipfHSVKey(ebsd(mineral_name)); %we can use the HSV key, if we like
+% ipfKey = ipfTSLKey(ebsd_rotated(mineral_name)); %use the TSL key
+% 
+% %now we repeat this for Y and Z
+% ipfKey.inversePoleFigureDirection = vector3d.X; colors_X = ipfKey.orientation2color(ebsd_rotated(mineral_name).orientations); 
+% ipfKey.inversePoleFigureDirection = vector3d.Y; colors_Y = ipfKey.orientation2color(ebsd_rotated(mineral_name).orientations);
+% ipfKey.inversePoleFigureDirection = vector3d.Z; colors_Z = ipfKey.orientation2color(ebsd_rotated(mineral_name).orientations);
+% 
+% %now plot the three IPF colored maps
+% f1=figure;
+% 
+% plot(ipfKey)
+% nextAxis; plot(ebsd_rotated(mineral_name),colors_X,'micronbar','off'); title('IPF-TD');
+% nextAxis; plot(ebsd_rotated(mineral_name),colors_Y,'micronbar','off'); title('IPF-RD');
+% nextAxis; plot(ebsd_rotated(mineral_name),colors_Z,'micronbar','off'); title('IPF-ND');
+% 
+% %add in the micronbar & axis key
+% mP = getappdata(gca,'mapPlot');
+% sB = scaleBar(mP, 'um','Length',mb_length, 'SBBackgroundColor', 'k', 'SBLineColor', 'w', ...
+%     'SBBackgroundAlpha', 0.6, 'Location', 'sw','refFrame','off');
+
 
 %% Texture Component Analysis
 ss      = specimenSymmetry('mmm');
@@ -589,6 +621,7 @@ tex_Q       = tex.Q(1);
 
 %% Show all the texture components on the same figure
 
+% This list is the complete list, but components R and S are very close
 % names = {'Cube','CubeND','CubeRD','Goss','P','Copper','Brass','S','R'};
 % comps = {tex_cube, tex_cube_ND, tex_cube_RD, tex_goss, tex_P_comp, ...
 %     tex_copper, tex_brass, tex_S_comp, tex_R_comp};
@@ -630,7 +663,7 @@ legend(ax(end), 'show', 'Location', 'southoutside', 'NumColumns', 3)
 
 %% Check how well separated the components are
 
-% Go through the list and measure the seperation to each, and report back
+% Go through the list and measure the separation to each, and report back
 % the minimum value
 %
 % You can also look at the variable "sep" and see which components are
@@ -645,8 +678,24 @@ for i = 1:nc
 end
 fprintf('Smallest separation between two components: %.1f deg\n', min(sep(:)))
 
+% You can re-add one of the components, (go back to the definition of the
+% fibers)
+%
+% The separation value will impact what tolerance you can use when sorting
+% the map by texture component
 
 %% Analyze the texture components
+%
+% Take the EBSD data, and each of the expected texture components
+% measure the misorientation of every point in the EBSD map against the
+% component
+%
+% if the misorientation angle is less than the tolerance, assign this point
+% to the texture component
+%
+% use this data to plot area fraction analysis, and re-create a
+% microstructure map that is labeled by the texture fibers
+
 texture_tolerance = 15; % degrees
 
 tol = texture_tolerance*degree;
@@ -704,10 +753,16 @@ title('Texture components on the EBSD map')
 
 %% Calculate the volume fraction of the ODF
 %
-% these numbers are going to be slightly larger, 
-% as the ODF has a half width, where as the EBSD data is discrete
-%
-% Note all components grow equally, which is interesting...
+% This is like the last histogram, 
+% but here we will 'forget' the spatial map exists, 
+% and look at the fractions of the ODF for each of these texture components
+% 
+% Note: These numbers are going to be slightly larger, 
+% as the ODF has a half width, whereas the EBSD data is discrete
+% 
+% Not all components grow equally, which is interesting...
+%     (compare against the EBSD derived histogram)
+
 
 odf_ortho=odf_rotated_e; %use the rotated ODF, based upon the EBSD map you will use
 odf_ortho.SS=ss;
@@ -728,6 +783,11 @@ text(1:nc, percent_comp, compose('%.1f%%', percent_comp), 'HorizontalAlignment',
 ylim([0, max(percent_comp)*1.15 + eps]); grid on; box on
 
 %% Plot the ODFs and overlay the labels for the top 4 texture components
+%
+% Here we will plot the ODF of the data, as previously shown
+% 
+% And we include the labels for the top 4 texture fibres, 
+% as automatically ranked
 
 %plot the texture
 figure;
@@ -736,15 +796,19 @@ pf_labels = @(varargin) text([vector3d.X, vector3d.Y vector3d.Z], {'TD', 'RD', '
     'BackgroundColor', 'w', 'tag', 'axesLabels', varargin{:});
 setMTEXpref('pfAnnotations', pf_labels);
 
-plotPDF(odf_original,[h001,h011,h111],'projection','eangle');
+%This pole figure will look 'nicer' than the other ODF, as orthotropic
+%sample symmetry has been included
+figure;
+plotPDF(odf_ortho,[h001,h011,h111],'projection','eangle','complete','upper');
 mtexColorMap blue2red
 mtexColorbar('title','mrd')
 setColorRange([-1 3]) %this range has 1 = white
 hold on
-plotPDF(odf_original, [h001,h011,h111], 'contour', -1:0.5:3, 'lineColor', 'black', ...
-    'lineWidth', 2, 'ShowText', 'on')
+% plotPDF(odf_ortho, [h001,h011,h111], 'contour', -1:0.5:3, 'lineColor', 'black', ...
+%     'lineWidth', 2, 'ShowText', 'on','complete')
 hold off
-title('Original Data')
+
+
 
 components_overlay=4;
 
@@ -758,7 +822,7 @@ for n=1:components_overlay
         'DisplayName', [sprintf(' %2.2f ',sorted_percentcomp(n)) '% ' names{k} ]);
 end
 
-% Legend on one pole figure
+Legend on one pole figure
 ax = findobj(gcf, 'Type', 'axes');
 legend(ax(end), 'show', 'Location', 'southoutside', 'NumColumns', 3)
 
@@ -769,7 +833,7 @@ legend(ax(end), 'show', 'Location', 'southoutside', 'NumColumns', 3)
 % - e.g. with fiducial markers)
 
 
-%% Inverse pole figures plot for the  ODF
+%% ODF Texture Plot - Inverse pole figures
 %
 % this plot is included for completeness - it's not that useful for this Al
 % example, but it may be useful if you have a grain limited sample
@@ -796,11 +860,22 @@ mtexColorbar('title', 'mrd')
 mtexColorMap('parula')
 n.Title.String='ND';
 
-%% Euler-space sections (Bunge, constant phi2)
+%% ODF Texture Plot - Euler-space sections (Bunge, constant phi2)
+
 figure
 plot(odf_ortho, 'phi2', (0:5:90)*degree, 'contourf', 'minmax', 'resolution', 2.5*degree);
 mtexColorbar('title', 'mrd')
 mtexColorMap('parula')
+
+% Put the phi2 angle in the title of every section
+ax = findall(gcf, 'Type', 'axes');
+ax = ax(end:-1:1);   % restore MTEX's creation order: increasing phi2
+
+phi2_vals = (0:5:90)*degree;
+for k = 1:numel(phi2_vals)
+    title(ax(k), sprintf('\\phi_2 = %.0f^\\circ', phi2_vals(k)/degree), ...
+        'Interpreter', 'tex');
+end
 
 %add in the markers
 for k = 1:numel(comps)
@@ -808,7 +883,6 @@ for k = 1:numel(comps)
         'MarkerFaceColor', cmap(k,:), 'MarkerEdgeColor', 'k', ...
         'DisplayName', names{k});
 end
-
 % Legend on one pole figure
 % ax = findobj(gcf, 'Type', 'axes');
 % legend('show', 'Location', 'southoutside', 'NumColumns', 3)

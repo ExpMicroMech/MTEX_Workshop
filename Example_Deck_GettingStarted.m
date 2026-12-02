@@ -270,11 +270,11 @@ plotPDF(ebsd(mineral_name).orientations,colors_X,Miller_Set)
 %% Discrete Orientation Plotting - Inverse Pole Figure
 %
 % Plot the IPF orientation descriptions as a scatter, 
-% overlaid with the with the X,Y, and Z color keys (so we can explore the IPF coloring properly)
+% overlaid with the X,Y, and Z color keys (so we can explore the IPF coloring properly)
 % This is good to compare against the IPF-X,Y,Z spatial maps
 %
 % As an exercise - look at where the scatter plots (black clusters of
-% points) on the IPF keys discretly cluster into three regions that change
+% points) on the IPF keys discretely cluster into three regions that change
 % between IPF-X, IPF-Y, and IPF-Z representations
 %
 % You can see that the scatter that clusters around the cyan direction in
@@ -371,6 +371,22 @@ hold off
 hold on
 plot(grain_centroids.x,grain_centroids.y,50, grains.meanOrientation * cS * scaling,'FaceColor','grey','DisplayName','UnitCells')
 hold off
+
+
+%% save the data to the results folder - try to exclude graphics
+
+vars = whos;
+cls = string({vars.class});
+keep = ~startsWith(cls, 'matlab.graphics') & ...
+    ~startsWith(cls, 'matlab.ui') & ...
+    ~contains(cls, 'Figure') & ...
+    ~contains(cls, 'mtexFigure');
+varNames = {vars(keep).name};
+clear cls keep vars
+
+save(fullfile(resultsdir,'GettingStarted.mat'), varNames{:})
+
+%you can load the data via, 'load'
 
 %end of main script
 
