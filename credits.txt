@@ -1,4 +1,14 @@
 Scripts created by Ben Britton
+Editing and advice for scripts provided by Ruth Birch
 
 Example data:
+
+Aluminum_texture - sample & data collection = Sanjith Cumarasurier
+Si_ThreeGrain - sample = Haroon Qaiser, h5oina collected by Ruth Birch
+Ni_TFS - TFS data collected by Ben Britton
+UBCO_Mineral_Example - sample & data collected by Olivia Rolfe
+MoO3-SingleMatch - data collected by Rob Hooley
+Example_Deformed_Ni2 - data collected by Ruth Birch, sample provoded by Grzegorz Cios
+
 Mg data - sample = Shuheng Li, h5oina data collected with Ruth Birch
+
