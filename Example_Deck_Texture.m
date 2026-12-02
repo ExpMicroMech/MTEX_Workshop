@@ -822,9 +822,9 @@ for n=1:components_overlay
         'DisplayName', [sprintf(' %2.2f ',sorted_percentcomp(n)) '% ' names{k} ]);
 end
 
-Legend on one pole figure
-ax = findobj(gcf, 'Type', 'axes');
-legend(ax(end), 'show', 'Location', 'southoutside', 'NumColumns', 3)
+% % Legend on one pole figure
+% ax = findobj(gcf, 'Type', 'axes');
+% legend(ax(end), 'show', 'Location', 'southoutside', 'NumColumns', 3)
 
 % Note - this plot shows that the sample was not mounted perfectly, so the
 % ideal texture components do not quite overlay - you can either re-do the
