@@ -15,6 +15,8 @@
 % Code can be adapted for your own use for other data sets
 %
 % Use at your own risk, etc. etc.
+%
+% Note that this works in 2024a, and may not work in earlier versions.
 
 clear; home; close all;
 
